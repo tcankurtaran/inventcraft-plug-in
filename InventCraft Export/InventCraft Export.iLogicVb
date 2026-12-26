@@ -1,0 +1,183 @@
+' Inventor 2017 external iLogic rule. Does not change or save the design.
+AddReference "System.Xml.dll"
+Imports System.Xml
+Imports System.Globalization
+
+Sub Main()
+    Dim doc As Inventor.Document = ThisDoc.Document
+    If RuleArguments.Exists("ICSnapshot") Then
+        Snapshot(doc, CStr(RuleArguments("ICSnapshot")))
+        Return
+    End If
+    Dim answer As System.Windows.Forms.DialogResult = System.Windows.Forms.MessageBox.Show( _
+        "Evet   •   Açık, kaydedilmiş belgeyi aktar" & vbCrLf & _
+        "Hayır   •   Diskten birden fazla IPT veya IAM seç" & vbCrLf & _
+        "İptal   •   Çık", "InventCraft Export", System.Windows.Forms.MessageBoxButtons.YesNoCancel)
+    If answer = System.Windows.Forms.DialogResult.Cancel Then Return
+    Dim paths As String()
+    If answer = System.Windows.Forms.DialogResult.Yes Then
+        If doc.Dirty OrElse String.IsNullOrEmpty(doc.FullFileName) Then
+            MessageBox.Show("Belgeyi önce kaydedin.", "InventCraft Export")
+            Return
+        End If
+        paths = New String() {doc.FullFileName}
+    Else
+        Using dlg As New System.Windows.Forms.OpenFileDialog()
+            dlg.Filter = "Inventor (*.ipt;*.iam)|*.ipt;*.iam"
+            dlg.Multiselect = True
+            dlg.RestoreDirectory = True
+            If Not String.IsNullOrEmpty(doc.FullFileName) Then
+                dlg.InitialDirectory = System.IO.Path.GetDirectoryName(doc.FullFileName)
+            End If
+            dlg.AutoUpgradeEnabled = False
+            dlg.Title = "Kaydedilmiş belgeleri seçin"
+            Dim owner As System.Windows.Forms.NativeWindow = New System.Windows.Forms.NativeWindow()
+            owner.AssignHandle(New System.IntPtr(ThisApplication.MainFrameHWND))
+            Try
+                If dlg.ShowDialog(owner) <> System.Windows.Forms.DialogResult.OK Then Return
+            Finally
+                owner.ReleaseHandle()
+            End Try
+            paths = dlg.FileNames
+        End Using
+    End If
+    For Each opened As Inventor.Document In ThisApplication.Documents
+        If opened.Dirty AndAlso Array.IndexOf(paths,opened.FullFileName)>=0 Then
+            MessageBox.Show("Önce kaydedin: " & opened.DisplayName, "InventCraft Export")
+            Return
+        End If
+    Next
+    Dim parent As String = ""
+    Using dest As New System.Windows.Forms.FolderBrowserDialog()
+        dest.Description = "ICExport paketinin kaydedileceği konumu seçin"
+        If dest.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
+        parent = dest.SelectedPath
+    End Using
+    Dim job As String = System.IO.Path.Combine(parent, "IC-" & Now.ToString("yyyyMMdd-HHmmss-fff") & "-" & Guid.NewGuid().ToString("N").Substring(0,5))
+    System.IO.Directory.CreateDirectory(job)
+    If answer = System.Windows.Forms.DialogResult.Yes Then Snapshot(doc, System.IO.Path.Combine(job,"active.xml"))
+    System.IO.File.WriteAllLines(System.IO.Path.Combine(job,"sources.txt"),paths,System.Text.Encoding.UTF8)
+    Dim workspace As String = "@@BUNDLE@@"
+    Dim helper As String = System.IO.Path.Combine(workspace, "InventCraft Export\capture05.py")
+    Dim py As String = "@@PYTHON@@"
+    If Not System.IO.File.Exists(helper) OrElse Not System.IO.File.Exists(py) Then Throw New Exception("Dışa aktarma bileşeni bulunamadı: " & workspace)
+    Dim q As String = Chr(34)
+    Dim proc As New System.Diagnostics.ProcessStartInfo(py, "-B -E -s -X utf8 " & q & helper & q & " " & q & job & q)
+    proc.Arguments &= " --show-result"
+    Dim notice As String = "Paket hazır olduğunda .icexport dosyası seçili gösterilecek." & vbCrLf & _
+                           "InventCraft > Plugins > ICExport içe aktar ile bu dosyayı seçin."
+    proc.WorkingDirectory = workspace
+    proc.UseShellExecute = False
+    System.Diagnostics.Process.Start(proc)
+    MessageBox.Show("Dışa aktarma başladı. Sonuç klasörü" & vbCrLf & job & vbCrLf & notice, "InventCraft Export")
+End Sub
+
+Function ReadField(ByVal obj As Object, ByVal key As String) As String
+    Try
+        Return Convert.ToString(Microsoft.VisualBasic.Interaction.CallByName(obj,key,Microsoft.VisualBasic.CallType.Get),CultureInfo.InvariantCulture)
+    Catch
+        Return ""
+    End Try
+End Function
+
+Sub Snapshot(ByVal doc As Inventor.Document,ByVal target As String)
+    If doc.DocumentType <> 12290 AndAlso doc.DocumentType <> 12291 Then Throw New Exception("IPT veya IAM seçin.")
+    Dim nativeDoc As Object = doc
+    Dim cd As Object = nativeDoc.ComponentDefinition
+    Dim settings As New XmlWriterSettings()
+    settings.Indent=True
+    settings.Encoding=New System.Text.UTF8Encoding(False)
+    Using stream As New System.IO.FileStream(target,System.IO.FileMode.CreateNew,System.IO.FileAccess.Write)
+      Using w As XmlWriter = XmlWriter.Create(stream,settings)
+        w.WriteStartElement("InventorExport")
+        w.WriteAttributeString("schema","1")
+        w.WriteAttributeString("source",doc.FullFileName)
+        w.WriteAttributeString("internalId",doc.InternalName)
+        w.WriteAttributeString("sourceBytes",New System.IO.FileInfo(doc.FullFileName).Length.ToString())
+        w.WriteAttributeString("modifiedUtc",System.IO.File.GetLastWriteTimeUtc(doc.FullFileName).Ticks.ToString())
+        w.WriteAttributeString("project",ThisApplication.DesignProjectManager.ActiveDesignProject.FullFileName)
+        w.WriteAttributeString("designData",ReadField(ThisApplication.FileOptions,"DesignDataPath"))
+        w.WriteAttributeString("templates",ReadField(ThisApplication.FileOptions,"TemplatesPath"))
+        w.WriteAttributeString("databaseUnits","cm,rad,s,kg")
+        If doc.DocumentType = 12290 Then w.WriteAttributeString("material",ReadField(nativeDoc.ActiveMaterial,"DisplayName"))
+        Try
+            w.WriteAttributeString("sheetStyle",CStr(cd.ActiveSheetMetalStyle.Name))
+        Catch
+        End Try
+        w.WriteStartElement("Parameters")
+        For Each prm As Object In cd.Parameters
+            w.WriteStartElement("Parameter")
+            For Each key As String In New String() {"Name","Expression","Units","Value","Type","Comment"}
+                w.WriteAttributeString(key,ReadField(prm,key))
+            Next
+            w.WriteEndElement()
+        Next
+        w.WriteEndElement()
+        w.WriteStartElement("Features")
+        Dim seq As Integer = 0
+        For Each feat As Object In cd.Features
+            seq += 1
+            w.WriteStartElement("Feature")
+            w.WriteAttributeString("index",seq.ToString())
+            For Each key As String In New String() {"Name","Type","Suppressed","HealthStatus"}
+                w.WriteAttributeString(key,ReadField(feat,key))
+            Next
+            ' Keep the Inventor dimension identity even when two lengths are equal.
+            Try
+                Select Case CInt(feat.Type)
+                    Case 151001856
+                        w.WriteAttributeString("widthParameter", CStr(feat.Definition.DefaultWidthExtent.Distance.Name))
+                    Case 151001344
+                        w.WriteAttributeString("heightParameter", CStr(feat.Definition.HeightExtent.Distance.Name))
+                        w.WriteAttributeString("bendParameter", CStr(feat.Definition.BendRadius.Name))
+                        w.WriteAttributeString("angleParameter", CStr(feat.Definition.FlangeAngle.Name))
+                    Case 83910656
+                        If CInt(feat.Definition.ExtentType) = 20737 Then
+                            w.WriteAttributeString("distanceParameter", CStr(feat.Definition.Extent.Distance.Name))
+                        End If
+                    Case 150999808
+                        For n As Integer = 1 To CInt(feat.Definition.EdgeSetCount)
+                            w.WriteAttributeString("radiusParameter" & n.ToString(), CStr(feat.Definition.EdgeSetItem(n).Radius.Name))
+                        Next
+                End Select
+            Catch
+                ' Some extents have no single driving dimension.
+            End Try
+            w.WriteEndElement()
+        Next
+        w.WriteEndElement()
+        w.WriteStartElement("Sketches")
+        For Each sk As Object In cd.Sketches
+            w.WriteStartElement("Sketch")
+            w.WriteAttributeString("name",CStr(sk.Name))
+            Try
+                Dim support As Object = sk.PlanarEntity
+                w.WriteAttributeString("supportType",ReadField(support,"Type"))
+                If TypeOf support Is Inventor.Face Then
+                    Dim face As Inventor.Face = CType(support,Inventor.Face)
+                    w.WriteAttributeString("owner",ReadField(face.CreatedByFeature,"Name"))
+                    Dim pt As Inventor.Point = face.PointOnFace
+                    w.WriteAttributeString("pointMm",String.Format(CultureInfo.InvariantCulture,"{0:R} {1:R} {2:R}",pt.X*10,pt.Y*10,pt.Z*10))
+                Else
+                    w.WriteAttributeString("plane",ReadField(support,"Name"))
+                End If
+            Catch
+                w.WriteAttributeString("supportUnavailable","true")
+            End Try
+            w.WriteEndElement()
+        Next
+        w.WriteEndElement()
+        If doc.DocumentType = 12291 Then
+            w.WriteStartElement("Occurrences")
+            For Each occ As Object In cd.Occurrences
+                w.WriteStartElement("Occurrence")
+                w.WriteAttributeString("name",CStr(occ.Name))
+                w.WriteAttributeString("suppressed",CStr(occ.Suppressed))
+                w.WriteEndElement()
+            Next
+            w.WriteEndElement()
+        End If
+        w.WriteEndElement()
+      End Using
+    End Using
+End Sub

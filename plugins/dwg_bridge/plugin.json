@@ -1,0 +1,8 @@
+{
+  "id": "dwg_bridge",
+  "name": "DWG Bridge",
+  "version": "0.3.0",
+  "api": 1,
+  "entry": "plugin.py",
+  "description": "Çizimi bağlı eskiz ve montajlarda izler. Otomatik bağ ile proje seçilir veya duraklatılır."
+}

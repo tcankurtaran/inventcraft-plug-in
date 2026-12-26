@@ -1,0 +1,8 @@
+{
+  "id": "ipt_bridge",
+  "name": "IPT Bridge",
+  "version": "0.7.0",
+  "api": 1,
+  "entry": "plugin.py",
+  "description": "IPT ve IAM içe aktar · Parçalar, montaj ağacı ve konum denetimi"
+}

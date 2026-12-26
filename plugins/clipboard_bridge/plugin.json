@@ -1,0 +1,8 @@
+{
+  "id": "clipboard_bridge",
+  "name": "Clipboard Bridge",
+  "version": "0.1.0",
+  "api": 1,
+  "entry": "plugin.py",
+  "description": "AutoCAD 2017 seçimini açık eskize Ctrl+V ile yerleştirir."
+}

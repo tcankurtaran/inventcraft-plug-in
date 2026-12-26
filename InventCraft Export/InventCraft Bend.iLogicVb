@@ -1,0 +1,56 @@
+' Inventor 2017. Only the private revision is modified by the helper.
+Imports System.Globalization
+Sub Main()
+    Dim doc As Inventor.Document = ThisDoc.Document
+    Dim batch As Boolean = RuleArguments.Exists("ICBendFolder")
+    If doc.DocumentType <> Inventor.DocumentTypeEnum.kPartDocumentObject OrElse doc.FullFileName = "" OrElse (doc.Dirty AndAlso Not batch) Then
+        Throw New Exception("Kayıtlı bir sac parça açın ve önce düzenlemelerinizi kaydedin.")
+    End If
+    Dim part As Inventor.PartDocument = DirectCast(doc, Inventor.PartDocument)
+    Dim choices As New System.Collections.Generic.List(Of String)
+    Dim names As New System.Collections.Generic.List(Of String)
+    For Each feat As Object In part.ComponentDefinition.Features
+        If CInt(feat.Type) = 151001344 AndAlso Not CBool(feat.Suppressed) Then
+            Dim def As Object = feat.Definition
+            For Each prm As Object In New Object() {def.BendRadius, def.FlangeAngle, def.HeightExtent.Distance}
+                Dim title As String = "Yükseklik"
+                If prm.Name = def.BendRadius.Name Then title = "İç yarıçap"
+                If prm.Name = def.FlangeAngle.Name Then title = "Açı"
+                choices.Add(feat.Name & "  •  " & title & "  •  " & prm.Name & "  •  " & prm.Expression)
+                names.Add(CStr(prm.Name))
+            Next
+        End If
+    Next
+    If choices.Count = 0 Then Throw New Exception("Düzenlenebilir flanş bulunamadı.")
+    Dim job As String, key As String, input As String
+    If batch Then
+        job = CStr(RuleArguments("ICBendFolder"))
+        key = CStr(RuleArguments("ICBendParameter"))
+        input = CStr(RuleArguments("ICBendValue"))
+    Else
+        Dim choice As String = CStr(InputListBox("Düzenlenecek ölçü", choices, choices(0), "InventCraft Bend"))
+        If Not choices.Contains(choice) Then Return
+        key = names(choices.IndexOf(choice))
+        input = InputBox("Yeni değer girin. Uzunluklar mm, açılar derece. Birimi yazmayın.", "InventCraft Bend")
+        If input = "" Then Return
+        Using dlg As New System.Windows.Forms.FolderBrowserDialog()
+            dlg.Description = "Yeni IPT kopyası ve InventCraft modeli için çıktı konumu"
+            If dlg.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
+            job = System.IO.Path.Combine(dlg.SelectedPath,"IC-Bend-" & Guid.NewGuid().ToString("N").Substring(0,10))
+            System.IO.Directory.CreateDirectory(job)
+        End Using
+    End If
+    Dim value As Double = Double.Parse(input.Replace(",", "."),CultureInfo.InvariantCulture)
+    If Not names.Contains(key) OrElse value <= 0 Then Throw New Exception("Geçersiz flanş ölçüsü.")
+    System.IO.File.WriteAllLines(System.IO.Path.Combine(job,"Bend.txt"), New String() {doc.FullFileName, key, value.ToString(CultureInfo.InvariantCulture)}, System.Text.Encoding.UTF8)
+    If batch Then Return
+    Dim root As String = "@@BUNDLE@@"
+    Dim py As String = "@@PYTHON@@"
+    Dim helper As String = System.IO.Path.Combine(root,"InventCraft Export\revision.py")
+    Dim q As String = Chr(34)
+    Dim proc As New System.Diagnostics.ProcessStartInfo(py, "-B -E -s -X utf8 " & q & helper & q & " " & q & job & q)
+    proc.WorkingDirectory = root
+    proc.UseShellExecute = False
+    System.Diagnostics.Process.Start(proc)
+    MessageBox.Show("Kaynak korunuyor. Yeni kopya için Durum.txt dosyasına bakın." & vbCrLf & job,"InventCraft Bend")
+End Sub
