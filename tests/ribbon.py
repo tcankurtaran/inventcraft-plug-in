@@ -11,6 +11,36 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from prepare import NAMES, build
 
+def framed(icon, size):
+    """Measure the four sides in the final Qt raster, ignoring the artwork inside."""
+    image = icon.pixmap(size, size).toImage()
+    assert not image.isNull()
+    w, h = image.width(), image.height()
+    def red(x, y):
+        c = image.pixelColor(x, y)
+        return c.alpha() > 100 and c.red() > 170 and c.green() < 90 and c.blue() < 100
+    return all(any(red(x, y) for x, y in edge) for edge in (
+        [(x, h//2) for x in (0, 1)], [(x, h//2) for x in (w-1, w-2)],
+        [(w//2, y) for y in (0, 1)], [(w//2, y) for y in (h-1, h-2)]))
+
+
+def check_origins(rows, commands, registry):
+    for row in rows:
+        b = row.button
+        native = row.option.startswith('@')
+        if row.option == b.current:
+            assert framed(b.icon(), b.iconSize().width()) != native, row.name
+        if b.menu():
+            item = next(a for a in b.menu().actions() if a.data() == row.option)
+            assert framed(item.icon(), 16) != native, row.name
+    extras = [item for item in registry.commands.values()
+              if item.plugin in NAMES and item.plugin != 'sheet_metal_plus']
+    assert len(extras) == 8
+    for item in extras:
+        matches = [c for c in commands if c.tab == 'Plugins' and c.name == item.title]
+        assert len(matches) == 1 and framed(matches[0].button.icon(), 26), item.id
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--source', required=True, type=Path)
 source = parser.parse_args().source.resolve()
@@ -71,6 +101,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert sum(c.option.startswith('@') for c in rows)==13
             assert sum(c.name=='Flange' for c in rows)==1
             assert all(c.button.isVisible() and not c.button.icon().isNull() for c in rows)
+            check_origins(rows, ribbon_commands(win.ribbon), plugins.registry())
         print(action,len(rows))
     win.hide()
 print('OK: five plug-ins, one Sheet Metal tab, reload, disable, restore')

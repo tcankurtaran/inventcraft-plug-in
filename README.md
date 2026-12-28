@@ -18,7 +18,9 @@ I’m sharing the source under the [MIT license](LICENSE). The InventCraft maint
 
 ### A small example
 
-Click **Flange** to start the native command. Open the arrow to choose a partial width or a corner treatment. Choosing a variant leaves the main action unchanged.
+**A red outline marks a command provided by these plug-ins.** Native InventCraft icons keep their original appearance. On a shared button, the icon shows which tool runs when you click the main area. Each entry under its arrow has its own indicator.
+
+Click **Flange** to start the native command. Open the arrow for the red-framed width and corner options. Choosing a variant leaves the main action unchanged. **Sheet Metal Defaults** and **Punch Tool** use plug-in actions by default, with the native alternatives available in their menus.
 
 | Flange | Cut | Sheet Metal Defaults |
 | --- | --- | --- |
