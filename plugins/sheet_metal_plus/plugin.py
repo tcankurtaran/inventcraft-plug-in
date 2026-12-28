@@ -21,6 +21,10 @@ TABS={
 
 def setup(api):
     api.register_feature(PlusFeature)
+    from .tables import install_contour_flat
+    install_contour_flat()
+    from . import contour_views
+    contour_views.install()
     from .unified import install
     unified = install()
     try:

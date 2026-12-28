@@ -235,7 +235,7 @@ class Contour(W.QDialog):
         label(unfold,'K Factor',15,69)
         self.factor=place(W.QLineEdit(str(rule.get('factor','0.44')),unfold),125,69,190,22)
         self.rule.currentIndexChanged.connect(self.update_ui)
-        label(unfold,'Controls the plug-in Unfold and flat DXF for this part. '
+        label(unfold,'Controls flat pattern, Unfold and DXF. Save the part and update drawing views. '
               'A corner rule takes precedence.',15,104,300,72).setWordWrap(True)
         self.relief=place(W.QComboBox(bend),156,14,155,22)
         label(bend,'Relief Shape',15,15,138)
@@ -310,13 +310,21 @@ class Contour(W.QDialog):
         partial=attached and span!='Tam kenar'
         for w in self.extras:
             w.setVisible(attached)
-        self.fields['first'].setEnabled(span in ('İki uçtan','Başlangıç ve genişlik'))
-        self.fields['last'].setEnabled(span=='İki uçtan')
+        self.fields['first'].setEnabled(span in ('İki uçtan','Başlangıç ve genişlik',
+                                                  'Yüzler arasında','Yüzden genişlik'))
+        self.fields['last'].setEnabled(span in ('İki uçtan','Yüzler arasında'))
         self.fields['width'].setEnabled(not attached or span in ('Ortala','Başlangıç ve genişlik','Yüzden genişlik'))
         self.fields['swap'].setVisible(attached)
         self.fields['swap'].setEnabled(span in ('İki uçtan','Başlangıç ve genişlik','Yüzden genişlik'))
         self.pick_limit.setVisible(attached and span in ('Yüzler arasında','Yüzden genişlik'))
         self.pick_limit.setEnabled(not self.old)
+        # Edits reuse the references captured before this feature existed.
+        for idx,needed in ((4,2),(5,1)):
+            self.span.model().item(idx).setEnabled(n==1 and (not self.old or len(self.old.limits)==needed))
+        if self.mode=='limits' and span not in ('Yüzler arasında','Yüzden genişlik'):
+            self.release()
+            self.limits=[]
+            self.note('')
         self.pick_limit.setText(f'Faces ({len(self.old.limits) if self.old else len(self.limits)})')
         for b in self.width_dir.buttons():
             b.setVisible(not attached)
@@ -328,7 +336,7 @@ class Contour(W.QDialog):
         self.add.setToolTip('Select edges' if not self.old else 'Edit uses the original references.')
         self.fields['mitre'].setEnabled(n>1 and not partial)
         self.fields['seam'].setEnabled(self.fields['mitre'].isEnabled() and self.fields['mitre'].isChecked())
-        self.factor.setEnabled(self.rule.currentData()=='custom')
+        self.factor.setEnabled(not tables.owner(self.doc) and self.rule.currentData()=='custom')
         self.rule.setEnabled(not tables.owner(self.doc))
         self.resize_panel()
 
@@ -370,6 +378,7 @@ class Contour(W.QDialog):
         self.release()
         self.edges=[]
         self.limits=[]
+        self.note('')
         self.span.setCurrentIndex(1)
         self.update_ui()
 
@@ -379,6 +388,9 @@ class Contour(W.QDialog):
         self.erase()
         self.mode=None
         self.win.viewport.clear_selection()
+        if mode=='limits':
+            self.limits=[]
+            self.update_ui()
         self.win.set_pick_mode('edge' if mode=='edge' else 'face')
         self.mode=mode
         self.note({'edge':'Select edges. Hold Ctrl for multiple edges.',

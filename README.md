@@ -35,8 +35,14 @@ Finish an open line or tangent-arc sketch in a sheet metal part. Choose **Sheet 
 - **Profile** lists eligible sketches. Use **New Solid** to start a body. To add material to an existing body, choose **Join** and select the solid.
 - **Offset Direction** places the sheet on one side of the profile, the opposite side (initial selection), or equally on both sides. The three buttons below **Distance** control the width along the sketch normal independently.
 - For a flange on an existing sheet, select individual straight edges or pick a planar face with **Loop**. Click the count to clear. Align the sketch plane perpendicular to the starting edge. The aligned bend extension needs one full edge with straight sides. Use the perpendicular extension for partial widths, loops and free profiles.
-- **Unfold Options** supplies a part-wide rule for plug-in flat DXF and Unfold. An existing corner rule takes precedence. **Bend** controls partial-edge relief and profile orientation. **Corner** controls automatic mitering and gap for adjacent full edges.
+- **Unfold Options** supplies a part-wide rule for plug-in flat DXF and Unfold. On InventCraft 0.6.7 a single contour body also uses the selected rule for Create Flat Pattern and drawing flat views. An existing corner rule takes precedence. **Bend** controls partial-edge relief and profile orientation. **Corner** controls automatic mitering and gap for adjacent full edges.
 - The blue preview is temporary during creation. **Apply** commits the feature and keeps it open for adjustments using the same references. **OK** commits and closes. **Cancel** discards unapplied changes. Use **Edit Feature** to revisit the plug-in feature later.
+
+### Checking a flat drawing
+
+Save the model and update the drawing views after changing the sketch or bend rule. If the part is open, a flat view now reads the same document as the folded view. The adapter links unanchored overall dimensions between exact corners of the previous flat outline to its new extents. It leaves partial dimensions, existing links and cropped views alone. If no previous projection is available, check any loose dimensions and dimension the new edges.
+
+The adapter runs in memory on 0.6.7. It leaves IPT Bridge models and parts without an explicit rule on their existing provider. Keep the plug-in enabled to reproduce table-based flat views. A document opened elsewhere can fall back to the host K factor.
 
 ## Try it
 

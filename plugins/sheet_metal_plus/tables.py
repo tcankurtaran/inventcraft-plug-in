@@ -181,3 +181,46 @@ def provider():
     if adapter is None or 'ipt_solid_tool' not in FEATURE_TYPES:
         raise ValueError('IPT belgesinin özgün tablosu için IPT Bridge 0.7.0 gerekli.')
     return adapter
+
+
+def install_contour_flat():
+    """Route an explicit contour rule to the host blank, including drawing views.
+
+    The host and IPT Bridge each supply a flat_pattern implementation. Keep the
+    existing provider for all unrelated parts, imported IPTs and disabled plug-ins.
+    """
+    from inventcraft import __version__
+    from .contour_views import active, contour
+    from .engine import resolve, RefSet, evaluate
+    if __version__!='0.6.7':
+        return
+    previous=getattr(sm.flat_pattern,'_smp_previous',sm.flat_pattern)
+
+    def flat_pattern(doc):
+        sheet=getattr(doc,'sheet_metal',None)
+        if not active() or not contour(doc) or doc.shape is None or owner(doc):
+            return previous(doc)
+        table=last_method(doc)
+        if not table or table.get('ipt'):
+            return previous(doc)
+        bodies=k.solids(doc.shape)
+        if len(bodies)!=1:
+            raise ValueError('Select a single sheet body before developing a contour with a rule.')
+        body=bodies[0]
+        base=resolve(RefSet.from_list(sheet.base),body)[0] if sheet.base else sm.base_face(body)
+        scope=doc.parameter_scope()
+        t=evaluate(sheet.thickness,scope)
+        factor=evaluate(sheet.k_factor,scope)
+        flat=blank(body,base,t,factor,[],table)[0]
+        for feature in sheet.flat_features:
+            if not feature.suppressed:
+                feature.error=''
+                try:
+                    flat=feature.apply(flat,scope)
+                except Exception as exc:
+                    feature.error=str(exc)
+                    raise
+        return flat
+
+    flat_pattern._smp_previous=previous
+    sm.flat_pattern=flat_pattern
