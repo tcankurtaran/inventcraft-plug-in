@@ -1,7 +1,7 @@
 {
   "id": "sheet_metal_plus",
   "name": "Sheet Metal Plus",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "api": 1,
   "entry": "plugin.py",
   "description": "Sheet metal features, corners, punches and flat pattern export."

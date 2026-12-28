@@ -518,6 +518,9 @@ def run(ctx,key,mode,folder):
             if getattr(old,'type_name','')!=E.PlusFeature.type_name:
                 return window.edit_feature(ids[0])
             key=old.kind
+        if key=='contour_edge':
+            from .contour_dialog import show
+            return show(window,old)
         if key=='skin':
             from .skin import dialog
             return dialog(window,old)

@@ -67,6 +67,9 @@ class PlusFeature(F.Feature):
             self.icon = TASKS[self.kind].icon
 
     def summary(self):
+        if self.kind=='contour_edge' and self.settings.get('operation','edge')!='edge':
+            p=self.settings
+            return f"{self.name} · {p['width']} · R {p['radius']} · {p['direction']}"
         if self.kind=='skin':
             return self.name+' · '+self.anchors['skin']['body']+' · #'+str(self.settings['sketch'])
         if self.kind=="round":
@@ -120,6 +123,9 @@ class PlusFeature(F.Feature):
         if self.kind in ('bend','overlap','rip_corner'):
             from . import bridge
             return bridge.apply(ctx,self,t,resolve(self.refs,ctx.require_shape(self.name)),size)
+        if self.kind=='contour_edge' and self.settings.get('operation','edge')!='edge':
+            from .contour_shape import build
+            return build(ctx,self,t,size)
         if self.kind in ('flange_span','hem_span','contour_edge','located_fold'):
             from . import edges,anchors
             chosen=anchors.resolve(ctx,self.refs,self.anchors.get('edges'),True) if len(self.refs) else []
@@ -186,6 +192,11 @@ def make(doc, key, picks=(), sources=(), limits=(), **settings):
     if doc.sheet_metal is None:
         raise ValueError('Önce Sheet Metal Defaults ile sac tanımlayın.')
     p = defaults(key)
+    if key=='contour_edge':
+        p.update(operation='edge' if picks else 'new',direction='positive',extension='perpendicular',
+                 body='',table=None)
+        if not picks:
+            p.update(width='25 mm',span='Tam kenar',skin='İç')
     if key in ('unfold','across'):
         p['webs']=any(not f.suppressed and getattr(f,'kind',None)=='transition' and
                       f.settings.get('output')=='Abkant' for f in doc.features)
@@ -226,6 +237,9 @@ def make(doc, key, picks=(), sources=(), limits=(), **settings):
     if key=='transition' and (len(set(sources))!=2 or len(sources)!=2 or
             not all(isinstance(doc.feature(i),F.SketchFeature) for i in sources)):
         raise ValueError('İki farklı profil seçin.')
+    if key=='contour_edge':
+        from .contour_shape import verify
+        verify(doc,p,picks,limits)
     if key=='new_sheet':
         if not k.sketch_faces(doc.feature(sources[0]).sketch):
             raise ValueError('Kapalı profil seçin.')
@@ -272,6 +286,8 @@ def make(doc, key, picks=(), sources=(), limits=(), **settings):
             raise ValueError('Tek düz sac yüzü seçin.')
         return refs(doc.shape,'face',picks)
     item = PlusFeature(kind=key,name=task.title,settings=p,sources=list(sources),thickness=t,icon=task.icon)
+    if key=='contour_edge' and p['operation']!='edge':
+        return item
     if key=='ide':
         from .stamps import bind
         bind(item,doc.feature(sources[0]))

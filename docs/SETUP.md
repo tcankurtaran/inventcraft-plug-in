@@ -45,4 +45,4 @@ py -3.11 -B tests/bend.py
 .\.venv\Scripts\python.exe -B tests/ribbon.py --source "C:\CAD\inventcraft"
 ```
 
-The first two tests run without CAD. The third loads the five plug-ins and the trusted InventCraft source in a disposable Qt profile on Windows. It tests registration, ribbon layout and reload. It does not launch AutoCAD or Inventor. Only run it after reviewing the code.
+The first two tests run without CAD. The third loads the five plug-ins and the trusted InventCraft source in a disposable Qt profile on Windows. It tests registration, ribbon layout, reload and the Contour Flange dialog on synthetic parts, including all nine combinations of thickness and width directions. It does not launch AutoCAD or Inventor. Only run it after reviewing the code.

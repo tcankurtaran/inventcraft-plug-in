@@ -103,5 +103,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert all(c.button.isVisible() and not c.button.icon().isNull() for c in rows)
             check_origins(rows, ribbon_commands(win.ribbon), plugins.registry())
         print(action,len(rows))
+    from contour import check_contour
+    check_contour(win,rows,settle)
     win.hide()
 print('OK: five plug-ins, one Sheet Metal tab, reload, disable, restore')

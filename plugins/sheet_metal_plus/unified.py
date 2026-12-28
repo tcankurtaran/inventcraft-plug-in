@@ -9,7 +9,7 @@ ORDER = ('Sketch', 'Create', 'Modify', 'Work Features', 'Pattern',
 # Each arrow keeps the first available action as its fixed default.
 LAYOUT = {
     'Create': ['@Face|join_face|new_sheet', '@Flange|flange_span|pair|triple',
-               '@Contour Flange|contour_edge', ('transition', 'roll', 'bend'),
+               'contour_edge|@Contour Flange', ('transition', 'roll', 'bend'),
                ('@Fold|located_fold', '@Hem|hem_span')],
     'Modify': ['@Cut|cut|normal_cut|across', '@Corner Seam|overlap|rip_corner',
                ('ide|@Punch', 'rip|rip_point|rip_face|roll_rip', '@Tab and Slot'),
@@ -20,7 +20,7 @@ LAYOUT = {
 }
 LABELS = {
     'join_face': 'Face with Bend', 'flange_span': 'Flange by Width',
-    'contour_edge': 'Contour Flange on Edge', 'hem_span': 'Partial Hem',
+    '@Contour Flange': 'InventCraft Contour Flange', 'hem_span': 'Partial Hem',
     'located_fold': 'Fold at Position', 'cut': 'Cut with Extents',
     'overlap': 'Seam Overlap', 'round': 'Round Multiple Corners',
     '@Flat Pattern': 'Create Flat Pattern', '@Punch': 'InventCraft Punch',
@@ -169,7 +169,7 @@ def install():
                         raise ValueError('Duplicate ribbon action '+k)
                     used.add(k)
                 key, title, tip, icon = rows[0]
-                if len(rows) == 1 and key in ('@Sheet Metal Defaults', '@Punch'):
+                if len(rows) == 1 and key in ('@Sheet Metal Defaults', '@Punch', '@Contour Flange'):
                     title = key[1:]
                     rows[0] = key, title, tip, icon
                 caption = title if small else CAPTIONS.get(title, title)

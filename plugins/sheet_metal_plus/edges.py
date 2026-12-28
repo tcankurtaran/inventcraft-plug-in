@@ -273,7 +273,11 @@ def apply(ctx,item,t,edges,size,limits=()):
         if owner is None:
             raise ValueError('Seçilen kenarın gövdesi bulunamadı.')
         info=edge_feature(owner.shape,edges[0],ctx,item,t,size,limits)
-        trimmed,a,b=trim_blank(owner.shape,t,info)
-        result=attach(trimmed,k.fuse_all(sm._walk(a,b,info[2],info[3],t,info[9])))
+        if item.kind=='contour_edge' and item.settings.get('extension')=='aligned':
+            from .contour_shape import aligned
+            result=aligned(owner.shape,edges[0],info,t)
+        else:
+            trimmed,a,b=trim_blank(owner.shape,t,info)
+            result=attach(trimmed,k.fuse_all(sm._walk(a,b,info[2],info[3],t,info[9])))
     owner.shape=result
     owner.tags=None

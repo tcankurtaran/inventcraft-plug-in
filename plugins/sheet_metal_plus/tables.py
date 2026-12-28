@@ -148,6 +148,10 @@ def document_table(doc):
     parent=owner(doc)
     if parent:
         return parent.settings.get('table')
+    for feature in reversed(doc.features):
+        if (not feature.suppressed and getattr(feature,'kind',None)=='contour_edge'
+                and feature.settings.get('table')):
+            return feature.settings['table']
     native=getattr(doc.sheet_metal,'bend_table',None)
     if not native:
         from .rules import read

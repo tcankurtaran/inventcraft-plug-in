@@ -97,7 +97,7 @@ TASKS = {
     'hem_span': Task('Hem','Kenar','Tek ve çift tipte boşluk ve boy, damla ve ruloda iç yarıçap ve açı girin.',
                      ('partial_hem',),(('style','Tip',('Tek','Çift','Damla','Rulo')),
                      ('value1','Boşluk veya R (mm)','Thickness / 2'),('value2','Boy veya açı','Thickness * 5'))+SPAN,'edges','sm_hem'),
-    'contour_edge': Task('Contour Flange','Kenar','İlk kenara dik açık bir çizgi ve teğet yay zinciri seçin. Aynı yüzde birden çok kenar seçebilirsiniz. Bitişik tam kenarlarda gönye kullanın.',
+    'contour_edge': Task('Contour Flange','Kenar','Choose an open profile for a new solid, join a body or pick edges. Use Offset Direction to place the thickness.',
                          ('attached_contour_flange',),RADIUS+(('skin','Eskizin gösterdiği yüz',('Dış','Orta','İç','Önceki sürüm')),('reverse','Profili diğer uçtan başlat',False),
                          ('mitre','Otomatik gönye',True),('seam','Gönye aralığı (mm)','Thickness / 2'))+SPAN,
                          'edge_sketch','sm_contour'),

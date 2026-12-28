@@ -38,7 +38,7 @@ def path(sketch,reverse):
     return records
 
 
-def section(sketch,n,out,t,r,settings):
+def section(sketch,n,out,t,r,settings,*,free=False):
     """s is the distance of the drawing from the starting sheet's upper skin.
 
     Intersect the first sketch line with the parallel plane at depth s. The
@@ -94,7 +94,7 @@ def section(sketch,n,out,t,r,settings):
             steps.append(('bend',math.degrees(angle),r))
         steps.append(('straight',run))
         prev=direction
-    if not any(row[0]=='bend' for row in steps):
+    if not free and not any(row[0]=='bend' for row in steps):
         raise ValueError('Kesitte bir büküm veya teğet yay gerekli.')
     if any(row[0]=='straight' and row[1]<-1.e-6 for row in steps):
         raise ValueError('Kesitin iki bükümü arasındaki boy yetersiz.')

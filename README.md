@@ -20,11 +20,23 @@ I’m sharing the source under the [MIT license](LICENSE). The InventCraft maint
 
 **A red outline marks a command provided by these plug-ins.** Native InventCraft icons keep their original appearance. On a shared button, the icon shows which tool runs when you click the main area. Each entry under its arrow has its own indicator.
 
-Click **Flange** to start the native command. Open the arrow for the red-framed width and corner options. Choosing a variant leaves the main action unchanged. **Sheet Metal Defaults** and **Punch Tool** use plug-in actions by default, with the native alternatives available in their menus.
+Click **Flange** to start the native command. Open the arrow for the red-framed width and corner options. Choosing a variant leaves the main action unchanged. **Contour Flange**, **Sheet Metal Defaults** and **Punch Tool** use plug-in actions by default, with the native alternatives available in their menus.
 
 | Flange | Cut | Sheet Metal Defaults |
 | --- | --- | --- |
 | ![Flange menu](docs/Flange.png) | ![Cut menu](docs/Cut.png) | ![Defaults menu](docs/Defaults.png) |
+
+## Contour Flange
+
+Finish an open line or tangent-arc sketch in a sheet metal part. Choose **Sheet Metal → Create → Contour Flange**. The arrow beside the button also opens the original InventCraft tool.
+
+![Contour Flange with a flipped thickness and a 25 mm width](docs/Contour-Flange.png)
+
+- **Profile** lists eligible sketches. Use **New Solid** to start a body. To add material to an existing body, choose **Join** and select the solid.
+- **Offset Direction** places the sheet on one side of the profile, the opposite side (initial selection), or equally on both sides. The three buttons below **Distance** control the width along the sketch normal independently.
+- For a flange on an existing sheet, select individual straight edges or pick a planar face with **Loop**. Click the count to clear. Align the sketch plane perpendicular to the starting edge. The aligned bend extension needs one full edge with straight sides. Use the perpendicular extension for partial widths, loops and free profiles.
+- **Unfold Options** supplies a part-wide rule for plug-in flat DXF and Unfold. An existing corner rule takes precedence. **Bend** controls partial-edge relief and profile orientation. **Corner** controls automatic mitering and gap for adjacent full edges.
+- The blue preview is temporary during creation. **Apply** commits the feature and keeps it open for adjustments using the same references. **OK** commits and closes. **Cancel** discards unapplied changes. Use **Edit Feature** to revisit the plug-in feature later.
 
 ## Try it
 
